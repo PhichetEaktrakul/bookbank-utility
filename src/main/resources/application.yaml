@@ -1,0 +1,36 @@
+spring:
+  application:
+    name: center
+
+  config:
+    # Load .env from the working directory. `optional:` so the app still starts in
+    # environments (CI, container, prod) that supply real environment variables instead.
+    # Real environment variables take precedence over anything in this file.
+    import: optional:file:.env[.properties]
+
+  web:
+    error:
+      include-message: always # Include exception messages in error responses
+
+app:
+  datasource:
+    gcapusd:
+      url: ${GCAPUSD_DATASOURCE_URL} # Database Connection URL
+      username: ${GCAPUSD_DATASOURCE_USERNAME} # Database username
+      password: ${GCAPUSD_DATASOURCE_PASSWORD} # Database password
+      driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver # SQL Server JDBC driver class
+    broadcast:
+      url: ${BROADCAST_DATASOURCE_URL} # Database Connection URL
+      username: ${BROADCAST_DATASOURCE_USERNAME} # Database username
+      password: ${BROADCAST_DATASOURCE_PASSWORD} # Database password
+      driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver # SQL Server JDBC driver class
+
+cors:
+  allowed-origins: ${ALLOWED_ORIGINS:http://localhost:3000} # Allowed origins for CORS requests
+
+api:
+  header-usd:
+    key: ${API_HEADERUSD_KEY} # For CustomerBankAccount
+
+server:
+  port: 8080 # Server Port

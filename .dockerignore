@@ -1,0 +1,48 @@
+# Build output (rebuilt inside the image)
+build/
+bin/
+out/
+
+# Gradle caches & local state
+.gradle/
+gradle-app.setting
+.gradletasknamecache
+
+# Secrets & local env
+.env
+.env.*
+*.pem
+*.key
+
+# Version control
+.git/
+.gitignore
+.gitattributes
+
+# IDE / editor
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.project
+.classpath
+*.swp
+
+# OS cruft
+.DS_Store
+Thumbs.db
+
+# CI / tooling not needed in the build
+.github/
+
+# Docker & deploy scripts (not needed inside the build context)
+Dockerfile*
+.dockerignore
+docker-compose*.yml
+*.sh
+
+# Docs & logs
+HELP.md
+*.log
