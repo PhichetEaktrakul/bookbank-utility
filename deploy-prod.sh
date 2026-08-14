@@ -5,6 +5,7 @@ set -e
 TAG=""
 ENV_FILE=".env.production"
 DOWN_ONLY=false
+PROJECT_NAME="book-update"
 
 # Parse arguments
 while [[ $# -gt 0 ]]; do
@@ -34,34 +35,39 @@ done
 
 # Load env file
 load_env_file() {
-  if [ -f "$ENV_FILE" ]; then
-    set -a
-    source "$ENV_FILE"
-    set +a
+  if [ ! -f "$ENV_FILE" ]; then
+    echo "Env file not found: $ENV_FILE"
+    exit 1
   fi
+  set -a
+  source "$ENV_FILE"
+  set +a
 }
 
 # Down only
 if [ "$DOWN_ONLY" = true ]; then
-  echo "Stopping CSG services..."
-  docker compose -f docker-compose.prod.yaml --env-file "$ENV_FILE" -p csg down
+  load_env_file
+  echo "Stopping Book Update services..."
+  docker compose -f docker-compose.prod.yaml --env-file "$ENV_FILE" -p "$PROJECT_NAME" down
   exit 0
 fi
 
 # Load env
 load_env_file
 
-# Resolve tag
-ACTUAL_TAG=${TAG:-latest}
+# Resolve tag: --tag wins, then BOOK_UPDATE_TAG from the env file, then latest
+ACTUAL_TAG=${TAG:-${BOOK_UPDATE_TAG:-latest}}
 
-# Registry + images
-REGISTRY="registry.gcap.co.th"
-BACKEND_IMAGE="$REGISTRY/csg_backend:$ACTUAL_TAG"
-FRONTEND_IMAGE="$REGISTRY/csg_frontend:$ACTUAL_TAG"
+# Set environment variables for docker-compose
+REGISTRY="asia-southeast1-docker.pkg.dev"
+PROJECT_ID="gcap-backoffice"
+REPO="app"
+REGISTRY_PATH="$REGISTRY/$PROJECT_ID/$REPO"
+BOOK_UPDATE_IMAGE="$REGISTRY_PATH/book-update-service"
 
-echo "Deploying CSG Stack"
-echo "Backend:  $BACKEND_IMAGE"
-echo "Frontend: $FRONTEND_IMAGE"
+echo "Deploying Book Update Service"
+echo "Image:    ${BOOK_UPDATE_IMAGE}:${ACTUAL_TAG}"
+echo "Port:     ${SERVER_PORT}"
 echo "Env file: $ENV_FILE"
 
 read -p "Deploy to PRODUCTION? (yes/no): " confirm
@@ -71,29 +77,26 @@ if [[ "$confirm" != "yes" && "$confirm" != "y" ]]; then
 fi
 
 # Export for docker-compose
-export REGISTRY
-export TAG="$ACTUAL_TAG"
+export BOOK_UPDATE_TAG="$ACTUAL_TAG"
 
 # Pull
 echo ""
 echo "=== Pulling images ==="
-docker login $REGISTRY
-docker pull "$BACKEND_IMAGE"
-docker pull "$FRONTEND_IMAGE"
+docker pull "${BOOK_UPDATE_IMAGE}:${ACTUAL_TAG}"
 
 # Restart
 echo ""
 echo "=== Restarting services ==="
-docker compose -f docker-compose.prod.yaml --env-file "$ENV_FILE" -p csg down
-docker compose -f docker-compose.prod.yaml --env-file "$ENV_FILE" -p csg up -d --force-recreate
+docker compose -f docker-compose.prod.yaml --env-file "$ENV_FILE" -p "$PROJECT_NAME" down
+docker compose -f docker-compose.prod.yaml --env-file "$ENV_FILE" -p "$PROJECT_NAME" up -d --force-recreate
 
 # Status
 echo ""
 echo "=== Status ==="
-docker compose -f docker-compose.prod.yaml --env-file "$ENV_FILE" -p csg ps
+docker compose -f docker-compose.prod.yaml --env-file "$ENV_FILE" -p "$PROJECT_NAME" ps
 
 echo ""
 echo "Deployment completed!"
 echo "Version: $ACTUAL_TAG"
 echo "Logs:"
-echo "docker compose -f docker-compose.prod.yaml --env-file \"$ENV_FILE\" -p csg logs -f"
+echo "docker compose -f docker-compose.prod.yaml --env-file \"$ENV_FILE\" -p $PROJECT_NAME logs -f"
